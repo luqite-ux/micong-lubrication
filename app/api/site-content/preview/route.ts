@@ -1,3 +1,4 @@
+import { draftMode } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { adapterConfig, PREVIEW_COOKIE } from '@/lib/site-content/site-content'
 import { exchangePreview } from '@/lib/site-content/transport'
@@ -14,6 +15,7 @@ export async function POST(request: Request) {
     const path = String(form.get('path') ?? '/')
     if (!/^[A-Za-z0-9_-]{43,128}$/.test(token) || !/^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/.test(path) || /^\/(?:admin|api|login)(?:\/|$)/.test(path)) throw new Error('invalid preview input')
     const session = await exchangePreview(config, token)
+    ;(await draftMode()).enable()
     const response = NextResponse.redirect(new URL(path, `https://${config.domain}`), 303)
     Object.entries(privateHeaders).forEach(([key, value]) => response.headers.set(key, value))
     response.cookies.set(PREVIEW_COOKIE, session.session, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', expires: new Date(session.expiresAt) })

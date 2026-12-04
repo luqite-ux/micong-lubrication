@@ -1,3 +1,6 @@
+const STATUS_CACHE_TTL_MS = 60_000
+const statusCache = new Map<string, { available: boolean; expiresAt: number }>()
+
 export const SERVICE_GUARD_VERSION = '1'
 
 interface StatusPayload { available?: boolean; status?: string; version?: number }
@@ -44,13 +47,19 @@ export async function isWebsiteServiceAvailable(request?: GuardRequest): Promise
   if (!tenantId || !adminUrl) return true
   const probe = await signedProbeMode(request)
   if (probe) return probe === 'active'
+  const _cacheKey = `${adminUrl}|${tenantId}`
+  const _cached = statusCache.get(_cacheKey)
+  if (_cached && _cached.expiresAt > Date.now()) return _cached.available
+
   try {
     const response = await fetch(`${adminUrl}/api/public/service-status/${encodeURIComponent(tenantId)}`, {
-      signal: AbortSignal.timeout(2000), next: { revalidate: 60 },
+      signal: AbortSignal.timeout(800),
     })
     if (!response.ok) return true
     const payload = await response.json() as StatusPayload
-    return !(payload.version === 1 && payload.available === false && payload.status === 'expired')
+    const _available = !(payload.version === 1 && payload.available === false && payload.status === 'expired')
+    statusCache.set(_cacheKey, { available: _available, expiresAt: Date.now() + STATUS_CACHE_TTL_MS })
+    return _available
   } catch { return true }
 }
 

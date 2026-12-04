@@ -1,9 +1,9 @@
+import { isSitePreviewEnabled } from '@/lib/site-content/site-content'
 import type { Metadata, Viewport } from 'next'
 import { Archivo, IBM_Plex_Sans } from 'next/font/google'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
 import { siteUrl } from '@/lib/site-url'
-import { cookies } from 'next/headers'
 import { PREVIEW_COOKIE } from '@/lib/site-content/preview-cookie'
 import { requestLocale } from '@/lib/i18n'
 import './globals.css'
@@ -40,7 +40,7 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const preview = (await cookies()).has(PREVIEW_COOKIE)
+  const preview = await isSitePreviewEnabled()
   const locale = await requestLocale()
   return (
     <html lang={locale} className={`${archivo.variable} ${plex.variable} bg-background`}>
